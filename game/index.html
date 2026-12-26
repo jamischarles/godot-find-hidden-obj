@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>MatchY-Match</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="home" class="screen scroll">
+  <section class="cover">
+    <div class="frame"></div>
+    <h1 class="ribbon">MatchY-Match</h1>
+    <button class="orange" id="play-button">Play</button>
+  </section>
+  <section class="scenes" id="scenes" aria-label="Scenes"></section>
+  <p class="more">More coming soon</p>
+</main>
+
+<main id="level" class="screen" hidden>
+  <nav class="strip">
+    <button class="square" id="home-button" aria-label="Home"></button>
+    <button class="square mute" aria-label="Sound" aria-pressed="true"></button>
+  </nav>
+  <canvas id="view" role="img"></canvas>
+  <aside class="rail">
+    <ul class="scroll" id="items" aria-label="Things to find"></ul>
+    <i class="thumb"></i>
+  </aside>
+  <div class="complete" id="complete" hidden>
+    <div class="paper">
+      <h2 class="ribbon">Level complete</h2>
+      <button class="orange" id="next-button">Next</button>
+    </div>
+  </div>
+</main>
+
+<script src="levels.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
