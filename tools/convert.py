@@ -36,6 +36,9 @@ LEVELS = [
     ("10", "Race day", (1, 0, 3002, 976), 1),
 ]
 
+# The source art numbers some of its list pictures. In a game the numbers look like counts, so they go.
+PRINTED = {"01": (243, 110, 82), "02": (253, 184, 19), "05": (165, 171, 170)}
+
 SCRAP = 0.2  # smaller than this share of the thing itself, a bit at the edge is a scrap
 
 UI = {
@@ -84,6 +87,29 @@ def without_scraps(item):
     return Image.fromarray(pixels)
 
 
+def without_number(item, colour):
+    """Wipe a printed number: small loose marks in the one flat colour the numbers use."""
+    pixels = numpy.array(item)
+    labels, count = ndimage.label(pixels.min(axis=2) < 235)
+    marks = [numpy.argwhere(labels == n) for n in range(1, count + 1)]
+    biggest = max(map(len, marks))
+    for mark in marks:
+        typical = numpy.median(pixels[tuple(mark.T)], axis=0)
+        if 25 <= len(mark) < biggest * 0.15 and abs(typical - colour).max() < 20:
+            own = numpy.zeros(labels.shape, bool)
+            own[tuple(mark.T)] = True
+            # Take the pale rim too, but never another mark's ink.
+            pixels[ndimage.binary_dilation(own, iterations=3) & (own | (labels == 0))] = 255
+    return Image.fromarray(pixels)
+
+
+def trimmed(item, margin=6):
+    """Cut the empty white border, so every thing is as large as the list allows."""
+    ys, xs = numpy.nonzero(numpy.array(item).min(axis=2) < 235)
+    return item.crop((max(0, xs.min() - margin), max(0, ys.min() - margin),
+                      min(item.width, xs.max() + margin + 1), min(item.height, ys.max() + margin + 1)))
+
+
 def save(image, path, quality=84, lossless=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, "WEBP", quality=quality, method=6, lossless=lossless)
@@ -119,6 +145,9 @@ def convert(level):
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
         file = f"items/{number}/{slug}.webp"
         item = without_scraps(crop(full, *rect))
+        if number in PRINTED:
+            item = without_number(item, PRINTED[number])
+        item = trimmed(item)
         item.thumbnail((420, 420), Image.LANCZOS)
         save(item, OUT / file)
         points, px, py = zones[name]
@@ -163,7 +192,7 @@ def main():
     save(backdrop, OUT / "ui/backdrop.webp", 80)
     letters = "".join(chr(c) for c in range(32, 127))
     font("00_art/Kaph-Regular.otf", OUT / "fonts/kaph.woff2", letters)
-    font("00_art/PlaypenSans-VariableFont_wght.ttf", OUT / "fonts/playpen.woff2", letters + "…’", {"wght": 700})
+    font("00_art/PlaypenSans-VariableFont_wght.ttf", OUT / "fonts/playpen.woff2", letters + "…’·", {"wght": 700})
     print(len(levels), "levels,", sum(len(l["objects"]) for l in levels), "objects")
     for l in levels:
         print(l["id"], l["width"], l["height"], len(l["objects"]))

@@ -84,6 +84,7 @@
         [0, 4, 7, 12, 16].forEach((n, i) => note(n, i * 0.11, 1.1, 0.7));
         [0, 7, 12].forEach((n) => note(n, 0.62, 1.8, 0.45));
       },
+      nudge() { note(-12, 0, 0.18, 0.5); note(-10, 0.09, 0.18, 0.4); },
       apply() { if (out) out.gain.setTargetAtTime(saved.muted ? 0 : CONFIG.volume, ctx.currentTime, 0.02); },
       get state() { return ctx ? ctx.state : 'none'; },
     };
@@ -184,6 +185,7 @@
     save();
     sound.found(found.length);
     tickItem(thing.id);
+    showCount().animate([{ scale: 1 }, { scale: 1.5 }, { scale: 1 }], { duration: 350, easing: 'ease-out' });
     if (won) winTimer = setTimeout(showWin, CONFIG.winDelay);
   }
 
@@ -192,6 +194,14 @@
     $('complete').hidden = false;
     $('next-button').textContent = LEVELS.indexOf(level) === LEVELS.length - 1 ? 'Home' : 'Next';
     sound.win();
+  }
+
+  /** "4 of 12" beside the picture: how far along this scene is. */
+  function showCount() {
+    const big = document.createElement('b');
+    big.textContent = found.length;
+    $('count').replaceChildren(big, `of ${level.objects.length}`);
+    return big;
   }
 
   // ---------- The list on the right ----------
@@ -243,8 +253,10 @@
   }
   // The list only shows what to look for. A wiggle says "seen you" without giving anything away.
   items.addEventListener('click', (e) => {
-    e.target.closest('li')?.querySelector('img').animate(
-      [{ rotate: '0deg' }, { rotate: '-7deg' }, { rotate: '7deg' }, { rotate: '0deg' }], { duration: 320 });
+    const img = e.target.closest('li')?.querySelector('img');
+    if (!img) return;
+    img.animate(['0deg', '-12deg', '12deg', '-8deg', '8deg', '0deg'].map((rotate) => ({ rotate })), { duration: 480 });
+    sound.nudge();
   });
 
   // ---------- Fingers ----------
@@ -418,6 +430,7 @@
     $('complete').hidden = true;
     canvas.setAttribute('aria-label', `${level.title}. Find the things shown on the right.`);
     fillItems();
+    showCount();
     view.w = 0;
     resize();
     pen.clearRect(0, 0, canvas.width, canvas.height);
@@ -459,7 +472,11 @@
         return button;
       }));
     }
-    LEVELS.forEach((l, i) => list.children[i].classList.toggle('done', saved.done.includes(l.id)));
+    LEVELS.forEach((l, i) => {
+      const started = saved.found[l.id]?.length;
+      list.children[i].classList.toggle('done', saved.done.includes(l.id));
+      list.children[i].querySelector('span').textContent = started ? `${l.title} · ${started} of ${l.objects.length}` : l.title;
+    });
   }
 
   $('play-button').addEventListener('click', () => showScene(LEVELS.find((l) => !saved.done.includes(l.id)) || LEVELS[0], 'smooth'));

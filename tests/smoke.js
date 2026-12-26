@@ -102,6 +102,8 @@ async function progress() {
   await page.$eval('.scene', (el) => el.click());
   await ready(page);
   check((await state(page)).found.length === 2, 'a half-done scene carries on');
+  check((await page.$eval('#count', (el) => el.innerText)).replace(/\s+/g, ' ') === '2 of 12', 'the count says how many are found');
+  check(await page.$eval('.scene span', (el) => el.textContent) === 'Museum · 2 of 12', 'a half-done scene says so in the scene list');
   check(await page.$eval('#level .mute', (b) => b.getAttribute('aria-pressed')) === 'false', 'the sound button shows muted');
   await page.touchscreen.tap(...await middle(page, '#home-button'));
   await wait(page, 200);

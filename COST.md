@@ -7,3 +7,6 @@
 | Building the game and its tests | Opus 5.6 (this session) | not measured | not measured | not measured | Playable build, 4 test scripts |
 | Lint, solve, smoke, screenshots | scripts | 0 | - | a few min per round | 408 finds at 3 screen sizes, no errors |
 | Polish pass | Opus 5.6 (this session) | not measured | not measured | not measured | 38 list pictures cleaned, black boxes gone, scene list opens clean |
+| First-timer 1 | Sonnet | 70,803 | 22 | 3 min | 0 killers, 2 annoying, 3 minor (about 14k tokens a finding) |
+| Fix lap 1 | Opus 5.6 (this session) | not measured | not measured | not measured | 4 of 5 findings changed; sword and axe left as is |
+| Lint, solve, smoke, screenshots after lap 1 | scripts | 0 | - | a few min | All pass, 2 new checks |

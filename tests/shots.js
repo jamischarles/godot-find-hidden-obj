@@ -15,6 +15,15 @@ const { open, tapObject, OUT, LEVELS } = require('./lib.js');
     await page.waitForTimeout(700);
     await page.screenshot({ path: `${OUT}/level-${level.id}.png` });
   }
+  // A scene left half done, as the scene list shows it.
+  await page.goto(url);
+  await page.$eval('.scene', (el) => el.click());
+  await page.waitForFunction(() => window.__game.state().ready);
+  for (const object of LEVELS[0].objects.slice(0, 4)) await tapObject(page, object);
+  await page.locator('#home-button').tap();
+  await page.locator('#play-button').tap();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${OUT}/half-done.png` });
   await page.goto(`${url}?level=1`);
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${OUT}/intro.png` });

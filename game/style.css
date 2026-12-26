@@ -77,6 +77,8 @@ button:focus-visible { outline: 4px solid #2a6f97; outline-offset: 2px; }
   border-image: url(ui/strip.webp) 11 0 fill / calc(var(--strip) * .344) 0 stretch; image-rendering: pixelated;
 }
 .square { width: max(44px, calc(var(--strip) * .72)); aspect-ratio: 256 / 262; background: url(ui/home.webp) center / 100% 100%; image-rendering: auto; }
+.count { text-align: center; font-size: max(13px, calc(26 * var(--u))); line-height: 1.1; font-weight: 700; image-rendering: auto; }
+.count b { display: block; font-size: max(26px, calc(54 * var(--u))); line-height: 1; color: var(--orange); }
 .mute { position: relative; background: #ffad00; border-radius: 22%; box-shadow: inset 0 -4px #cc7400; }
 .mute::before, .mute::after { content: ""; position: absolute; }
 .mute::before {
