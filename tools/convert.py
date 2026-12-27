@@ -39,6 +39,9 @@ LEVELS = [
 # The source art numbers some of its list pictures. In a game the numbers look like counts, so they go.
 PRINTED = {"01": (243, 110, 82), "02": (253, 184, 19), "05": (165, 171, 170)}
 
+# Things drawn in one piece whose list pictures have large loose bits of their neighbours: keep only the thing.
+ONE_PIECE = {("06", "dolphin"), ("06", "octopus")}
+
 SCRAP = 0.2  # smaller than this share of the thing itself, a bit at the edge is a scrap
 
 UI = {
@@ -84,6 +87,17 @@ def without_scraps(item):
     at_edge = set(labels[edge & ink])
     scraps = [n + 1 for n, size in enumerate(sizes) if n + 1 in at_edge and size < sizes.max() * SCRAP]
     pixels[numpy.isin(labels, scraps)] = 255
+    return Image.fromarray(pixels)
+
+
+def only_biggest(item):
+    """Wipe everything that does not touch the biggest thing in a list picture."""
+    pixels = numpy.array(item)
+    labels, count = ndimage.label(pixels.min(axis=2) < 235, numpy.ones((3, 3)))
+    biggest = 1 + numpy.argmax(ndimage.sum_labels(labels > 0, labels, range(1, count + 1)))
+    # Keep the thing's own pale rim.
+    near = ndimage.binary_dilation(labels == biggest, iterations=2) & (labels == 0)
+    pixels[~((labels == biggest) | near | ndimage.binary_fill_holes(labels == biggest))] = 255
     return Image.fromarray(pixels)
 
 
@@ -145,6 +159,8 @@ def convert(level):
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
         file = f"items/{number}/{slug}.webp"
         item = without_scraps(crop(full, *rect))
+        if (number, slug) in ONE_PIECE:
+            item = only_biggest(item)
         if number in PRINTED:
             item = without_number(item, PRINTED[number])
         item = trimmed(item)

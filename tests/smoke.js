@@ -85,9 +85,29 @@ async function progress() {
   await wait(page, 1200);
   const top = await page.$eval('.scene', (el) => { const r = el.getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; });
   check(top[0] >= 0 && top[1] <= top[2], 'Play brings the first scene fully into view', JSON.stringify(top));
+  for (const [width, height] of [[667, 375], [750, 380], [852, 393], [932, 430]]) {
+    await page.setViewportSize({ width, height });
+    await page.$eval('.scene', (el) => el.scrollIntoView());
+    const peek = await page.$$eval('.scene', (all) => innerHeight - all[2].getBoundingClientRect().top);
+    check(peek >= 25, `a third scene peeks in at ${width}x${height}`, String(peek));
+  }
+  await page.setViewportSize({ width: 750, height: 380 });
+  await page.$eval('.scene', (el) => el.scrollIntoView());
   await page.touchscreen.tap(...await middle(page, '.scene'));
   await ready(page);
   check((await state(page)).level === '01', 'tapping a scene opens it');
+  // Tapping a list picture answers at once and looks different the whole time it moves.
+  await page.touchscreen.tap(...await middle(page, '#items li'));
+  const moves = await page.$eval('#items li img', (img) => {
+    const [a] = img.getAnimations();
+    if (!a) return [];
+    a.pause();
+    const rest = img.offsetWidth;
+    const seen = [40, 96, 144, 240, 336, 400].map((t) => { a.currentTime = t; return img.getBoundingClientRect().width / rest; });
+    a.finish();
+    return seen;
+  });
+  check(moves.length === 6 && moves.every((m) => m > 1.03), 'a tapped list picture visibly moves', JSON.stringify(moves));
   const [one, two] = LEVELS[0].objects;
   await tapObject(page, one); await tapObject(page, two);
   await wait(page, 200);

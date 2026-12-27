@@ -10,3 +10,6 @@
 | First-timer 1 | Sonnet | 70,803 | 22 | 3 min | 0 killers, 2 annoying, 3 minor (about 14k tokens a finding) |
 | Fix lap 1 | Opus 5.6 (this session) | not measured | not measured | not measured | 4 of 5 findings changed; sword and axe left as is |
 | Lint, solve, smoke, screenshots after lap 1 | scripts | 0 | - | a few min | All pass, 2 new checks |
+| First-timer 2 | Sonnet | 75,153 | 24 | 3.7 min | 0 killers, 1 annoying, 3 minor (about 19k tokens a finding) |
+| Fix lap 2 | Opus 5.6 (this session) | not measured | not measured | not measured | 3 of 4 findings changed; Under the sea still opens cropped, like the original |
+| Lint, solve, smoke, screenshots, clip after lap 2 | scripts | 0 | - | a few min | Pass, 2 new kinds of check; the flick check failed once in 7 runs on a busy Mac |

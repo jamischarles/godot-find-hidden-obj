@@ -255,7 +255,9 @@
   items.addEventListener('click', (e) => {
     const img = e.target.closest('li')?.querySelector('img');
     if (!img) return;
-    img.animate(['0deg', '-12deg', '12deg', '-8deg', '8deg', '0deg'].map((rotate) => ({ rotate })), { duration: 480 });
+    // It grows as it rocks, so it looks touched even at the moments it swings through upright.
+    const grow = [1, 1.14, 1.18, 1.14, 1.08, 1];
+    img.animate(['0deg', '-12deg', '12deg', '-8deg', '8deg', '0deg'].map((rotate, i) => ({ rotate, scale: grow[i] })), { duration: 480 });
     sound.nudge();
   });
 
