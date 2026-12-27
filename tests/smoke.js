@@ -1,5 +1,5 @@
 // Everything around the finding: fingers, sound, saving, moving between scenes, and the page staying still.
-const { open, tapObject, LEVELS } = require('./lib');
+const { open, tapObject, LEVELS, IPHONE } = require('./lib');
 
 let bad = 0;
 const check = (ok, text, extra = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', text, ok ? '' : extra); };
@@ -26,7 +26,7 @@ async function fingers() {
   check((await state(page)).ready === false, 'the opening move plays');
   await ready(page);
   let s = await state(page);
-  check(near(s.camera.zoom, s.minZoom, 0.001), 'the opening move ends on the whole picture');
+  check(near(s.camera.zoom, s.fillZoom, 0.001), 'the opening move ends with the picture filling the view');
 
   await page.evaluate(() => window.__game.look(1000, 1000, 0.8));
   let a = await state(page);
@@ -162,6 +162,50 @@ async function middle(page, selector) {
   return [r.x + r.width / 2, r.y + r.height / 2];
 }
 
+/** An iPhone with a notch: nothing cut off, nothing wasted, and a way to see the whole picture. */
+async function notch() {
+  const { browser, page, errors, url } = await open('', IPHONE);
+  const { width, height, insets } = IPHONE;
+  for (const id of ['1', '2', '3', '5']) {
+    await page.goto(`${url}?level=${id}`);
+    await ready(page);
+    let s = await state(page);
+    const seen = await page.evaluate(() => {
+      const box = (el) => { const { left, right, top, bottom } = el.getBoundingClientRect(); return { left, right, top, bottom }; };
+      return { strip: box(document.querySelector('.strip')), view: box(document.getElementById('view')), rail: box(document.querySelector('.rail')),
+        controls: [...document.querySelectorAll('#home-button, .count, #map, .mute')].map(box) };
+    });
+    check(seen.strip.left === 0 && near(seen.strip.right, seen.view.left, 0.5) && near(seen.view.right, seen.rail.left, 0.5) && near(seen.rail.right, width, 0.5),
+      `scene ${id} runs from edge to edge`, JSON.stringify(seen));
+    check(seen.controls.every((r) => r.left >= insets.left - 0.5 && r.top >= 0 && r.bottom <= height - insets.bottom + 0.5)
+      && seen.controls.every((r, i, all) => !i || r.top >= all[i - 1].bottom), `scene ${id} keeps its controls clear of the notch and of each other`, JSON.stringify(seen.controls));
+    // At rest, and after a scroll to anywhere, the list shows whole things only.
+    for (const at of [0, 130, 9999]) {
+      await page.$eval('#items', (el, top) => { el.scrollTop = top; }, at);
+      await wait(page, 500);
+      const cut = await page.$eval('#items', (el) => {
+        const box = el.getBoundingClientRect();
+        return [...el.children].map((li) => li.getBoundingClientRect())
+          .filter((r) => (r.top < box.top - 1 && r.bottom > box.top + 1) || (r.top < box.bottom - 1 && r.bottom > box.bottom + 1)).length;
+      });
+      check(cut === 0, `scene ${id}'s list shows whole things at ${at}`, String(cut));
+    }
+    await page.touchscreen.tap(...await middle(page, '#map'));
+    await wait(page, 600);
+    s = await state(page);
+    check(near(s.camera.zoom, s.minZoom, 0.001) && s.view.w / s.camera.zoom >= LEVELS[id - 1].width - 1 && s.view.h / s.camera.zoom >= LEVELS[id - 1].height - 1,
+      `the little map shows the whole of scene ${id}`, JSON.stringify(s.camera));
+    await tapObject(page, LEVELS[id - 1].objects[0], s.minZoom);
+    check((await state(page)).found.length === 1, `things can be found in the whole view of scene ${id}`);
+    await page.touchscreen.tap(...await middle(page, '#map'));
+    await wait(page, 600);
+    s = await state(page);
+    check(near(s.camera.zoom, s.fillZoom, 0.001), `the little map zooms back into scene ${id}`);
+  }
+  check(!errors.length, 'no errors (notch)', errors.join('; '));
+  await browser.close();
+}
+
 async function turned() {
   // The club checks that a game starts in portrait, and a phone can be turned while playing.
   const { browser, page, errors } = await open('?level=2', { width: 393, height: 852 });
@@ -177,7 +221,7 @@ async function turned() {
 }
 
 (async () => {
-  await Promise.all([fingers(), progress(), turned()].map((p) => p.catch((e) => check(false, 'the test itself ran', e.message))));
+  await Promise.all([fingers(), progress(), turned(), notch()].map((p) => p.catch((e) => check(false, 'the test itself ran', e.message))));
   console.log(bad ? `smoke: ${bad} FAILED` : 'smoke: OK');
   process.exit(bad ? 1 : 0);
 })();

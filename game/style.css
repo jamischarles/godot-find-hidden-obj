@@ -5,7 +5,11 @@
 :root {
   --u: calc(100vw / 2000);
   --strip: max(56px, calc(111 * var(--u)));
-  --rail: max(96px, calc(258 * var(--u)));
+  --left: env(safe-area-inset-left, 0px);
+  --right: env(safe-area-inset-right, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+  --edge: max(14px, var(--right));  /* right of the list: its scrollbar, and the phone's rounded corners */
+  --rail: calc(max(82px, 244 * var(--u)) + var(--edge));
   --orange: #f0601a;
   --ink: #7a2e00;
   --paper: #fff8f0;
@@ -52,7 +56,7 @@ button:focus-visible { outline: 4px solid #2a6f97; outline-offset: 2px; }
 }
 .cover .ribbon { position: absolute; left: 50%; top: 14.5%; min-width: calc(1113 * var(--u)); transform: translateX(-50%); }
 .cover .orange { position: absolute; left: 50%; top: 59%; margin-left: calc(max(60px, 219 * var(--u)) * -.984); }
-.scenes { display: grid; gap: 24px; padding: 40px max(5vw, env(safe-area-inset-right)) 24px max(5vw, env(safe-area-inset-left)); }
+.scenes { display: grid; gap: 24px; padding: 40px max(5vw, var(--right)) 24px max(5vw, var(--left)); }
 .scene {
   position: relative; height: max(130px, calc(300 * var(--u))); scroll-margin-top: 28px; overflow: hidden; border-radius: 14px;
   border: 5px solid #ffb765; background: #ffe0bd; transition: transform .12s;
@@ -70,15 +74,23 @@ button:focus-visible { outline: 4px solid #2a6f97; outline-offset: 2px; }
 .more { padding: 8px 0 44px; text-align: center; font-size: 22px; font-weight: 700; }
 
 /* Level */
-#level { display: flex; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+#level { display: flex; }
 .strip {
-  flex: 0 0 var(--strip); display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  padding: calc(var(--strip) * .5) 0 calc(var(--strip) * .46);
-  border-image: url(ui/strip.webp) 11 0 fill / calc(var(--strip) * .344) 0 stretch; image-rendering: pixelated;
+  position: relative; flex: 0 0 calc(var(--strip) + var(--left)); overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: 14px 0 max(14px, var(--bottom)) var(--left);
+  /* Paper that runs off the screen on three sides, so the phone's edges and corners never cut an outline. */
+  border-right: 3px solid var(--ink); box-shadow: inset -4px 0 #ffd9a8;
 }
-.square { width: max(44px, calc(var(--strip) * .72)); aspect-ratio: 256 / 262; background: url(ui/home.webp) center / 100% 100%; image-rendering: auto; }
-.count { text-align: center; font-size: max(13px, calc(26 * var(--u))); line-height: 1.1; font-weight: 700; image-rendering: auto; }
+.square { width: max(44px, calc(var(--strip) * .72)); aspect-ratio: 256 / 262; background: url(ui/home.webp) center / 100% 100%; }
+.count { text-align: center; font-size: max(13px, calc(26 * var(--u))); line-height: 1.1; font-weight: 700; }
 .count b { display: block; font-size: max(26px, calc(54 * var(--u))); line-height: 1; color: var(--orange); }
+.map { position: relative; width: calc(var(--strip) * .78); }
+.map::before { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }  /* room for a finger */
+.map span { position: absolute; inset: 0; overflow: hidden; border-radius: 4px; }
+.map img { width: 100%; height: 100%; }
+/* The part on screen is bright, the rest is veiled. */
+.map i { position: absolute; border: 2.5px solid var(--orange); border-radius: 4px; box-shadow: 0 0 0 200px rgba(255, 248, 240, .6); }
 .mute { position: relative; background: #ffad00; border-radius: 22%; box-shadow: inset 0 -4px #cc7400; }
 .mute::before, .mute::after { content: ""; position: absolute; }
 .mute::before {
@@ -94,8 +106,9 @@ button:focus-visible { outline: 4px solid #2a6f97; outline-offset: 2px; }
 }
 #view { flex: 1 1 0; min-width: 0; width: 0; height: 100%; touch-action: none; transition: opacity .5s; }
 .rail { position: relative; flex: 0 0 var(--rail); background: #fff; transition: opacity .6s; }
-.rail ul { height: 100%; padding: 10px 8px 10px 14px; list-style: none; }
-.rail li { position: relative; height: max(76px, calc(200 * var(--u))); margin-bottom: 12px; }
+.rail ul { height: calc(100% - var(--bottom)); padding: 10px var(--edge) 10px 8px; list-style: none; scroll-snap-type: y proximity; scroll-padding-top: 10px; }
+.rail li { position: relative; height: var(--item, 76px); margin-bottom: 12px; scroll-snap-align: start; }
+.rail li:last-child { margin-bottom: 0; }
 .rail li img { width: 100%; height: 100%; object-fit: contain; }
 .rail li::after {
   content: ""; position: absolute; inset: 0; margin: auto; width: 56px; height: 47px; opacity: 0; transform: scale(.2);
@@ -103,7 +116,7 @@ button:focus-visible { outline: 4px solid #2a6f97; outline-offset: 2px; }
 }
 .rail li.found::after { opacity: 1; transform: none; }
 .rail li.away img { opacity: .25; }
-.thumb { position: absolute; left: 3px; top: 0; width: 6px; border-radius: 3px; background: var(--orange); }
+.thumb { position: absolute; right: calc(var(--edge) / 2 - 3px); top: 0; width: 6px; border-radius: 3px; background: var(--orange); }
 
 #level.intro .rail { opacity: 0; }
 #level.won #view { opacity: .3; }

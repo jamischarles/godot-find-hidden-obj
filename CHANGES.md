@@ -14,3 +14,11 @@
 - The scene list shows the top of a third scene, so it is clear there are more.
 - The dolphin and octopus list pictures no longer show bits of their neighbours.
 - Checked by script and by eye, not by a new first-time player.
+
+## Lap 3 (after Jamis played it in the club app)
+
+- A scene fills the screen edge to edge, with no empty bands at the sides.
+- The two scroll bars on the picture are gone. Only the list keeps one.
+- A small map in the left strip shows which part you are looking at. Tap it to see the whole picture, tap again to zoom back in.
+- The list shows whole items only, so none is cut in half.
+- Club app, all games: a round X on the camera side replaces the back bar, and nothing sits under the camera or a rounded corner.

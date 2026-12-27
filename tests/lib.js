@@ -21,7 +21,7 @@ function serve() {
 }
 
 const PHONE = { width: 750, height: 380 };
-async function open(query = '', viewport = PHONE) {
+async function open(query = '', { insets, ...viewport } = PHONE) {
   const url = await serve();
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -29,6 +29,7 @@ async function open(query = '', viewport = PHONE) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('requestfailed', (r) => errors.push(`failed: ${r.url()}`));
+  if (insets) await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets });
   await page.goto(url + query);
   return { browser, context, page, url, errors };
 }
@@ -64,16 +65,19 @@ function aim(object) {
   }
   return best;
 }
+/** What an iPhone reports around the notch and the home bar, so the page lays itself out as it does there. */
+const IPHONE = { width: 874, height: 402, insets: { left: 62, right: 62, bottom: 20 } };
+
 /** Bring an object into view, then tap it with a real touch. */
 async function tapObject(page, object, zoom) {
   const p = aim(object);
   const spot = await page.evaluate(({ x, y, zoom }) => {
     const g = window.__game;
-    g.look(x, y, zoom || g.state().minZoom);
+    g.look(x, y, zoom || g.state().fillZoom);
     const c = g.state().camera, r = document.getElementById('view').getBoundingClientRect();
     return { x: r.left + (x - c.x) * c.zoom, y: r.top + (y - c.y) * c.zoom };
   }, { ...p, zoom });
   await page.touchscreen.tap(spot.x, spot.y);
   return spot;
 }
-module.exports = { open, serve, tapObject, aim, inside, edge, box, LEVELS, OUT, ROOT, PHONE };
+module.exports = { open, serve, tapObject, aim, inside, edge, box, LEVELS, OUT, ROOT, PHONE, IPHONE };

@@ -13,6 +13,8 @@
     ringTime: 320, ringSize: 34,
     glide: 0.94,          // speed kept per 60th of a second after a flick
     flyTime: 900, winDelay: 1500,
+    fitTime: 350,         // the little map's zoom out and back
+    itemHeight: 76, itemGap: 12, itemEdge: 10,  // the list, in screen px; things grow so that only whole ones show
     volume: 0.32,
   };
   const SAVE_KEY = 'matchy-match:v1';
@@ -99,18 +101,22 @@
   let level = null, picture = null, found = [], won = false;
   const camera = { x: 0, y: 0, zoom: 1 };  // picture point at the view's top left, screen px per picture px
   const view = { w: 0, h: 0, dpr: 1 };
-  let intro = null, glide = null, dirty = true, winTimer = 0;
+  let intro = null, glide = null, fit = null, dirty = true, winTimer = 0;
   let pops = [], rings = [];
 
   const unit = () => innerWidth / CONFIG.stageWidth;
-  const minZoom = () => Math.max(view.w / level.width, view.h / level.height);
-  const maxZoom = () => Math.max(CONFIG.maxZoom * unit(), minZoom() * CONFIG.minZoomRange);
+  const fillZoom = () => Math.max(view.w / level.width, view.h / level.height);  // no empty space: where a scene opens
+  const minZoom = () => Math.min(view.w / level.width, view.h / level.height);   // the whole picture, nothing cut off
+  const maxZoom = () => Math.max(CONFIG.maxZoom * unit(), fillZoom() * CONFIG.minZoomRange);
+  /** Where the view starts along one side: inside the picture, or centred on it when all of it shows. */
+  const place = (at, size, seen) => (seen >= size ? (size - seen) / 2 : clamp(at, 0, size - seen));
 
   function placeCamera(x, y, zoom) {
     camera.zoom = clamp(zoom, minZoom(), maxZoom());
-    camera.x = clamp(x, 0, Math.max(0, level.width - view.w / camera.zoom));
-    camera.y = clamp(y, 0, Math.max(0, level.height - view.h / camera.zoom));
+    camera.x = place(x, level.width, view.w / camera.zoom);
+    camera.y = place(y, level.height, view.h / camera.zoom);
     dirty = true;
+    showMap();
   }
   /** Zoom so the picture point under (sx, sy) stays there. */
   function zoomAt(sx, sy, zoom) {
@@ -122,17 +128,43 @@
   function resize() {
     if (!level) return;
     const cx = camera.x + view.w / camera.zoom / 2, cy = camera.y + view.h / camera.zoom / 2;
-    const old = view.w ? camera.zoom / minZoom() : 1;
+    const old = view.w ? camera.zoom / fillZoom() : 1;
     const box = canvas.getBoundingClientRect();
     view.w = box.width; view.h = box.height;
     view.dpr = Math.min(3, devicePixelRatio || 1);
     canvas.width = Math.round(view.w * view.dpr);
     canvas.height = Math.round(view.h * view.dpr);
     if (!view.w) return;
-    const z = minZoom() * old;
+    const z = clamp(fillZoom() * old, minZoom(), maxZoom());
     placeCamera(cx - view.w / z / 2, cy - view.h / z / 2, z);
+    sizeItems();
     showThumb();
   }
+
+  // ---------- The little map: the whole picture, with a frame round the part on screen ----------
+  const map = $('map'), mapFrame = map.querySelector('i');
+  function showMap() {
+    const part = (at, size, seen) => [clamp(at / size, 0, 1), Math.min(1, seen / size)];
+    const [left, width] = part(camera.x, level.width, view.w / camera.zoom);
+    const [top, height] = part(camera.y, level.height, view.h / camera.zoom);
+    Object.assign(mapFrame.style, { left: `${left * 100}%`, top: `${top * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` });
+    const whole = width > 0.995 && height > 0.995;
+    map.setAttribute('aria-label', whole ? 'Zoom in' : 'Show the whole picture');
+  }
+  /** Out to the whole picture, or back in to fill the screen. */
+  function toggleFit() {
+    if (won || !picture) return;
+    endIntro();
+    glide = null;
+    const to = camera.zoom > minZoom() * 1.01 ? minZoom() : fillZoom();
+    fit = { start: performance.now(), from: camera.zoom, to, x: camera.x + view.w / camera.zoom / 2, y: camera.y + view.h / camera.zoom / 2 };
+  }
+  function moveFit(now) {
+    const k = clamp((now - fit.start) / CONFIG.fitTime, 0, 1), z = fit.from + (fit.to - fit.from) * ease(k);
+    placeCamera(fit.x - view.w / z / 2, fit.y - view.h / z / 2, z);
+    if (k === 1) fit = null;
+  }
+  map.addEventListener('click', toggleFit);
 
   // ---------- Finding things ----------
   function centre(shape) {
@@ -213,6 +245,14 @@
     thumb.style.transform = `translateY(${(items.scrollTop / all) * seen}px)`;
   }
   items.addEventListener('scroll', showThumb, { passive: true });
+  /** As many things as fit, each a little taller, so the last one in sight is never cut in half. */
+  function sizeItems() {
+    const { itemHeight, itemGap, itemEdge } = CONFIG, style = getComputedStyle(items);
+    const wanted = Math.max(itemHeight, 200 * unit());
+    const room = items.clientHeight - itemEdge - parseFloat(style.paddingBottom) + itemGap;
+    const count = Math.max(1, Math.floor(room / (wanted + itemGap)));
+    items.style.setProperty('--item', `${room / count - itemGap}px`);
+  }
 
   function fillItems() {
     const waiting = level.objects.filter((o) => !found.includes(o.id));
@@ -273,7 +313,7 @@
     if (e.button || won || !picture) return;
     canvas.setPointerCapture(e.pointerId);
     fingers.set(e.pointerId, at(e));
-    glide = null;
+    glide = null; fit = null;
     speed = { x: 0, y: 0, time: performance.now() };
     tapping = fingers.size === 1 && !intro ? at(e) : false;
     endIntro();
@@ -305,6 +345,7 @@
     e.preventDefault();
     if (won || !picture) return;
     endIntro();
+    fit = null;
     const p = at(e);
     if (e.ctrlKey) zoomAt(p.x, p.y, camera.zoom * Math.exp(-e.deltaY * 0.01));
     else placeCamera(camera.x + e.deltaX / camera.zoom, camera.y + e.deltaY / camera.zoom, camera.zoom);
@@ -321,9 +362,9 @@
     document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
   }
 
-  // ---------- Opening move: across the picture from the bottom right, then back to show it all ----------
+  // ---------- Opening move: across the picture from the bottom right, then back to fill the screen ----------
   function startIntro() {
-    const zoom = clamp(Math.max(unit(), minZoom() * 1.3), minZoom(), maxZoom());
+    const zoom = clamp(Math.max(unit(), fillZoom() * 1.3), minZoom(), maxZoom());
     intro = { start: performance.now(), zoom };
     placeCamera(level.width, level.height, zoom);
     $('level').classList.add('intro');
@@ -342,7 +383,7 @@
     }
     $('level').classList.remove('intro');
     const k = Math.min(1, (t - CONFIG.panTime) / CONFIG.zoomOutTime);
-    placeCamera(0, 0, z + (minZoom() - z) * ease(k));
+    placeCamera(0, 0, z + (fillZoom() - z) * ease(k));
     if (k === 1) endIntro();
   }
 
@@ -352,17 +393,24 @@
     for (const [x, y] of shape) pen.lineTo(x, y);
     pen.closePath();
   }
-  function bar(x, y, w, h) {
-    pen.beginPath();
-    pen.roundRect(x, y, w, h, 3);
-    pen.fill();
+  // Round a picture that is smaller than the view: its own colours, blurred by stretching a tiny copy.
+  const haze = document.createElement('canvas');
+  function mixHaze() {
+    haze.width = 12; haze.height = 8;
+    const tiny = haze.getContext('2d');
+    tiny.imageSmoothingQuality = 'high';
+    tiny.drawImage(picture, 0, 0, 12, 8);
+    tiny.fillStyle = 'rgba(255,248,240,.45)';
+    tiny.fillRect(0, 0, 12, 8);
   }
   function draw(now) {
     const { x, y, zoom } = camera, d = view.dpr, set = (s) => pen.setTransform(s, 0, 0, s, 0, 0);
     set(d);
     pen.imageSmoothingQuality = 'high';
-    const sw = Math.min(level.width - x, view.w / zoom), sh = Math.min(level.height - y, view.h / zoom);
-    pen.drawImage(picture, x, y, sw, sh, 0, 0, sw * zoom, sh * zoom);
+    if (x < 0 || y < 0) pen.drawImage(haze, 0.5, 0.5, 11, 7, 0, 0, view.w, view.h);
+    const px = Math.max(0, x), py = Math.max(0, y);
+    const sw = Math.min(level.width - px, view.w / zoom), sh = Math.min(level.height - py, view.h / zoom);
+    pen.drawImage(picture, px, py, sw, sh, (px - x) * zoom, (py - y) * zoom, sw * zoom, sh * zoom);
 
     const world = () => pen.setTransform(d * zoom, 0, 0, d * zoom, -x * d * zoom, -y * d * zoom);
     world();
@@ -393,12 +441,6 @@
       pen.lineWidth = 3; pen.strokeStyle = `rgba(255,255,255,${0.9 * (1 - t * t)})`; pen.stroke();
     }
     rings = rings.filter((r) => now - r.start < CONFIG.ringTime);
-
-    // Scrollbars, as in the original, show there is more picture.
-    const wide = view.w / zoom / level.width, tall = view.h / zoom / level.height;
-    pen.fillStyle = '#f0601a';
-    if (wide < 0.995) bar((x / level.width) * view.w, view.h - 8, wide * view.w, 6);
-    if (tall < 0.995) bar(view.w - 8, (y / level.height) * view.h, 6, tall * view.h);
   }
 
   let before = performance.now();
@@ -408,6 +450,7 @@
     before = now;
     if (!level || !picture || !view.w) return;
     if (intro) moveIntro(now);
+    if (fit) moveFit(now);
     if (glide) {
       placeCamera(camera.x - (glide.x * gap) / camera.zoom, camera.y - (glide.y * gap) / camera.zoom, camera.zoom);
       glide.x *= CONFIG.glide ** steps; glide.y *= CONFIG.glide ** steps;
@@ -420,7 +463,7 @@
   async function openLevel(next, fresh = false) {
     clearTimeout(winTimer);
     level = next; picture = null; won = false;
-    pops = []; rings = []; glide = null; intro = null;
+    pops = []; rings = []; glide = null; intro = null; fit = null;
     fingers.clear();
     // A scene left half done carries on; a finished one starts again.
     const kept = fresh ? [] : saved.found[level.id] || [];
@@ -431,6 +474,8 @@
     $('level').className = 'screen intro';
     $('complete').hidden = true;
     canvas.setAttribute('aria-label', `${level.title}. Find the things shown on the right.`);
+    map.querySelector('img').src = level.thumb;
+    map.style.aspectRatio = `${level.width} / ${level.height}`;
     fillItems();
     showCount();
     view.w = 0;
@@ -441,6 +486,7 @@
     try { await img.decode(); } catch { /* drawn once it loads */ }
     if (level !== next) return;
     picture = img;
+    mixHaze();
     startIntro();
   }
 
@@ -497,12 +543,12 @@
     state: () => ({
       screen: level ? 'level' : 'home', level: level?.id, found: found.slice(), total: level?.objects.length,
       ready: Boolean(picture) && !intro, camera: { ...camera }, view: { ...view },
-      minZoom: level && minZoom(), maxZoom: level && maxZoom(), saved: structuredClone(saved), sound: sound.state,
+      minZoom: level && minZoom(), fillZoom: level && fillZoom(), maxZoom: level && maxZoom(), saved: structuredClone(saved), sound: sound.state,
     }),
     get score() { return found.length; },
     get over() { return won; },
     restart: () => level && openLevel(level, true),
-    look: (x, y, zoom) => { endIntro(); glide = null; placeCamera(x - view.w / zoom / 2, y - view.h / zoom / 2, zoom); },
+    look: (x, y, zoom) => { endIntro(); glide = null; fit = null; placeCamera(x - view.w / zoom / 2, y - view.h / zoom / 2, zoom); },
     CONFIG,
   };
 

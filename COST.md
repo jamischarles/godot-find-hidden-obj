@@ -13,3 +13,5 @@
 | First-timer 2 | Sonnet | 75,153 | 24 | 3.7 min | 0 killers, 1 annoying, 3 minor (about 19k tokens a finding) |
 | Fix lap 2 | Opus 5.6 (this session) | not measured | not measured | not measured | 3 of 4 findings changed; Under the sea still opens cropped, like the original |
 | Lint, solve, smoke, screenshots, clip after lap 2 | scripts | 0 | - | a few min | Pass, 2 new kinds of check; the flick check failed once in 7 runs on a busy Mac |
+| Fix lap 3 (game and club player) | Opus 5.6 (this session) | not measured | not measured | not measured | Jamis's 5 layout points changed |
+| Lint, solve, smoke, club tests, iOS simulator after lap 3 | scripts | 0 | - | not measured | Pass; the simulator showed one clipped corner, fixed and seen fixed |

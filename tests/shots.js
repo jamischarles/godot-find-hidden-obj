@@ -1,8 +1,8 @@
-// Screenshots of every screen at phone size, to look at. Usage: node tests/shots.js [width height]
-const { open, tapObject, OUT, LEVELS } = require('./lib.js');
+// Screenshots of every screen at phone size, to look at. Usage: node tests/shots.js [width height], or "iphone" for one with a notch
+const { open, tapObject, OUT, LEVELS, IPHONE } = require('./lib.js');
 (async () => {
   const [w, h] = process.argv.slice(2).map(Number);
-  const size = w ? { width: w, height: h } : undefined;
+  const size = process.argv[2] === 'iphone' ? IPHONE : w ? { width: w, height: h } : undefined;
   const { browser, page, url } = await open('', size);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/home.png` });
@@ -14,6 +14,9 @@ const { open, tapObject, OUT, LEVELS } = require('./lib.js');
     await page.waitForFunction(() => window.__game.state().ready);
     await page.waitForTimeout(700);
     await page.screenshot({ path: `${OUT}/level-${level.id}.png` });
+    await page.locator('#map').tap();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${OUT}/whole-${level.id}.png` });
   }
   // A scene left half done, as the scene list shows it.
   await page.goto(url);
