@@ -17,3 +17,5 @@
 | Lint, solve, smoke, club tests, iOS simulator after lap 3 | scripts | 0 | - | not measured | Pass; the simulator showed one clipped corner, fixed and seen fixed |
 | Fix lap 4 (game and club player) | Opus 5.6 (this session) | not measured | not measured | not measured | Jamis's 5 points changed |
 | Lint, solve, smoke, club tests, iOS simulator after lap 4 | scripts | 0 | - | not measured | Pass; the simulator showed pause button text too tight, fixed and seen fixed |
+| Fix lap 5 (ribbon titles) | Opus 5.6 (this session) | not measured | not measured | not measured | Jamis's 1 point changed |
+| Lint, solve, smoke, screenshots, iOS simulator after lap 5 | scripts | 0 | - | not measured | Pass |

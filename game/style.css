@@ -30,10 +30,10 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
 /* Shared pieces cut from the original's art */
 .ribbon {
   --h: calc(219 * var(--u));
-  display: grid; place-items: center; height: var(--h); padding: 0 calc(var(--h) * .8) calc(var(--h) * .0);
+  display: grid; place-items: center; height: var(--h); padding: calc(var(--h) * .2) calc(var(--h) * .8) 0;  /* centred on the front panel, not the whole ribbon */
   border-image: url(ui/ribbon.webp) 0 17 fill / 0 calc(var(--h) * .773) stretch;
   image-rendering: pixelated;
-  font: 400 calc(var(--h) * .46)/1 Kaph, sans-serif; color: #f85d00; white-space: nowrap;
+  font: 400 calc(var(--h) * .36)/1 Kaph, sans-serif; color: #f85d00; white-space: nowrap;
   -webkit-text-stroke: calc(var(--h) * .045) #fff; paint-order: stroke fill;
 }
 .orange {
@@ -143,10 +143,11 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
 @keyframes appear { from { opacity: 0; transform: translateY(40px) scale(.9); } }
 .paper {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: max(18px, calc(50 * var(--u)));
-  width: min(76vw, 1000px); height: max(210px, calc(400 * var(--u)));
+  width: min(76vw, 1000px); height: max(236px, calc(450 * var(--u)));
   border-image: url(ui/strip.webp) 11 6 11 11 fill / 33px 18px 33px 33px stretch; image-rendering: pixelated;
 }
 .paper .ribbon { --h: max(68px, calc(150 * var(--u))); }
+.paper > .orange { height: max(68px, calc(150 * var(--u))); min-height: 0; font-size: max(24px, calc(56 * var(--u))); }  /* clear of the card's lower line */
 #pause { background: rgba(122, 46, 0, .45); animation: none; }
 #pause .paper { animation: appear .25s ease-out; }
 .choices { display: flex; align-items: center; gap: max(10px, calc(24 * var(--u))); }

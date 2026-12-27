@@ -30,3 +30,8 @@
 - No blue around the game: the page behind it is cream, the cover's edges are orange.
 - Club app: no X or Close over this game, because it has its own Exit. Games without one keep a small dark X.
 - Club app, all games: an update is offered above Play, never inside a game.
+
+## Lap 5 (after Jamis saw the v3 pause card)
+
+- Titles on the ribbons (cover, Paused, Level complete) are smaller and sit inside the ribbon's front panel.
+- The Paused and Level complete cards are a little taller, and the Next button smaller, so buttons no longer touch the card's lower line.
