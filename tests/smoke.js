@@ -113,9 +113,25 @@ async function progress() {
   await wait(page, 200);
   check((await state(page)).sound === 'running', 'sound is on after a tap');
 
-  await page.touchscreen.tap(...await middle(page, '#level .mute'));
+  await page.touchscreen.tap(...await middle(page, '#pause-button'));
+  await wait(page, 100);
+  check((await state(page)).paused, 'the pause button pauses');
+  const small = await page.$$eval('#pause-button, #pause button:not([hidden])', (all) => all  // layout size: a pressed button is drawn smaller
+    .filter((b) => b.offsetWidth < 44 || b.offsetHeight < 44).length);
+  check(!small, 'buttons are at least 44 px');
+  check(await page.$$eval('.leave', (all) => all.every((b) => b.hidden)), 'no Exit on the web, where there is nothing to leave to');
+  await page.touchscreen.tap(...await middle(page, '#pause .mute'));
   await wait(page, 100);
   check((await state(page)).saved.muted === true, 'the sound button mutes');
+  await page.touchscreen.tap(...await middle(page, '#resume-button'));
+  await wait(page, 100);
+  check(!(await state(page)).paused, 'Resume carries on');
+  await page.touchscreen.tap(...await middle(page, '#pause-button'));
+  await wait(page, 100);
+  await page.touchscreen.tap(...await page.$eval('#pause', (p) => { const r = p.getBoundingClientRect(); return [r.x + r.width / 2, r.bottom - 12]; }));
+  await wait(page, 100);
+  const after = await state(page);
+  check(!after.paused && after.found.length === 2, 'a tap beside the pause card carries on and finds nothing', JSON.stringify(after.found));
   await page.reload();
   let s = await state(page);
   check(s.screen === 'home' && s.saved.muted && s.saved.found['01'].length === 2, 'progress and mute survive a reload');
@@ -125,9 +141,11 @@ async function progress() {
   check((await page.$eval('#count', (el) => el.innerText)).replace(/\s+/g, ' ') === '2 of 12', 'the count says how many are found');
   check(await page.$eval('.scene span', (el) => el.textContent) === 'Museum · 2 of 12', 'a half-done scene says so in the scene list');
   check(await page.$eval('#level .mute', (b) => b.getAttribute('aria-pressed')) === 'false', 'the sound button shows muted');
+  await page.touchscreen.tap(...await middle(page, '#pause-button'));
+  await wait(page, 100);
   await page.touchscreen.tap(...await middle(page, '#home-button'));
   await wait(page, 200);
-  check((await state(page)).screen === 'home', 'the home button goes home');
+  check((await state(page)).screen === 'home' && !(await state(page)).paused, 'Scenes on the pause card goes home');
 
   // The original's Next button broke after scene 9.
   await page.evaluate(() => document.querySelectorAll('.scene')[8].click());
@@ -150,8 +168,6 @@ async function progress() {
   check((await state(page)).found.length === 0, 'a finished scene can be played again');
   check(await still() === '0,0,1,', 'the page never scrolled, zoomed or selected', await still());
 
-  const small = await page.$$eval('#home-button, .mute', (all) => all.map((b) => b.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
-  check(!small, 'buttons are at least 44 px');
   const css = await page.evaluate(() => { const c = getComputedStyle(document.body); return [c.userSelect, getComputedStyle(document.documentElement).touchAction]; });
   check(css.join() === 'none,none', 'iPhones cannot select or zoom', css.join());
   check(!errors.length, 'no errors (progress)', errors.join('; '));
@@ -173,11 +189,14 @@ async function notch() {
     const seen = await page.evaluate(() => {
       const box = (el) => { const { left, right, top, bottom } = el.getBoundingClientRect(); return { left, right, top, bottom }; };
       return { strip: box(document.querySelector('.strip')), view: box(document.getElementById('view')), rail: box(document.querySelector('.rail')),
-        controls: [...document.querySelectorAll('#home-button, .count, #map, .mute')].map(box) };
+        controls: [...document.querySelectorAll('#pause-button, .count, #map')].map(box) };
     });
     check(seen.strip.left === 0 && near(seen.strip.right, seen.view.left, 0.5) && near(seen.view.right, seen.rail.left, 0.5) && near(seen.rail.right, width, 0.5),
       `scene ${id} runs from edge to edge`, JSON.stringify(seen));
-    check(seen.controls.every((r) => r.left >= insets.left - 0.5 && r.top >= 0 && r.bottom <= height - insets.bottom + 0.5)
+    check(seen.strip.right <= insets.left + 0.5 && seen.rail.right - seen.rail.left <= 100, `scene ${id}'s rails are thin`, JSON.stringify([seen.strip, seen.rail]));
+    // The strip shares its column with the camera, which sits in the middle of the short side: keep that part empty.
+    const camera = { top: height * 0.31, bottom: height * 0.69 };
+    check(seen.controls.every((r) => r.left >= 0 && r.right <= seen.strip.right && r.top >= 0 && r.bottom <= height - insets.bottom + 0.5 && (r.bottom <= camera.top || r.top >= camera.bottom))
       && seen.controls.every((r, i, all) => !i || r.top >= all[i - 1].bottom), `scene ${id} keeps its controls clear of the notch and of each other`, JSON.stringify(seen.controls));
     // At rest, and after a scroll to anywhere, the list shows whole things only.
     for (const at of [0, 130, 9999]) {
@@ -206,6 +225,37 @@ async function notch() {
   await browser.close();
 }
 
+/** Held the other way round, the camera is on the right, and so is the strip. */
+async function flipped() {
+  const { browser, page, errors } = await open('?level=2', { ...IPHONE, insets: { left: 0, right: 62, bottom: 20 } });
+  await ready(page);
+  const [strip, view, rail] = await page.evaluate(() => ['.strip', '#view', '.rail'].map((q) => { const { left, right } = document.querySelector(q).getBoundingClientRect(); return [left, right]; }));
+  check(rail[0] === 0 && near(rail[1], view[0], 0.5) && near(view[1], strip[0], 0.5) && near(strip[1], IPHONE.width, 0.5), 'the strip follows the camera to the right', JSON.stringify([strip, view, rail]));
+  await tapObject(page, LEVELS[1].objects[0]);
+  check((await state(page)).found.length === 1, 'things can be found with the strip on the right');
+  check(!errors.length, 'no errors (flipped)', errors.join('; '));
+  await browser.close();
+}
+
+/** In the club, the game offers its own way out: on the cover and on the pause card. */
+async function leaving() {
+  const { browser, page, url, errors } = await open();
+  await page.addInitScript(() => { window.left = 0; window.__twExit = () => { window.left++; }; });
+  await page.goto(url);
+  await page.touchscreen.tap(...await middle(page, '.cover .leave'));
+  await wait(page, 100);
+  check(await page.evaluate(() => window.left) === 1, 'Exit on the cover leaves the game');
+  await page.goto(`${url}?level=1`);
+  await ready(page);
+  await page.touchscreen.tap(...await middle(page, '#pause-button'));
+  await wait(page, 100);
+  await page.touchscreen.tap(...await middle(page, '#pause .leave'));
+  await wait(page, 100);
+  check(await page.evaluate(() => window.left) === 1, 'Exit on the pause card leaves the game');
+  check(!errors.length, 'no errors (leaving)', errors.join('; '));
+  await browser.close();
+}
+
 async function turned() {
   // The club checks that a game starts in portrait, and a phone can be turned while playing.
   const { browser, page, errors } = await open('?level=2', { width: 393, height: 852 });
@@ -221,7 +271,7 @@ async function turned() {
 }
 
 (async () => {
-  await Promise.all([fingers(), progress(), turned(), notch()].map((p) => p.catch((e) => check(false, 'the test itself ran', e.message))));
+  await Promise.all([fingers(), progress(), turned(), notch(), flipped(), leaving()].map((p) => p.catch((e) => check(false, 'the test itself ran', e.message))));
   console.log(bad ? `smoke: ${bad} FAILED` : 'smoke: OK');
   process.exit(bad ? 1 : 0);
 })();

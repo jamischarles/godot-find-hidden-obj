@@ -22,3 +22,11 @@
 - A small map in the left strip shows which part you are looking at. Tap it to see the whole picture, tap again to zoom back in.
 - The list shows whole items only, so none is cut in half.
 - Club app, all games: a round X on the camera side replaces the back bar, and nothing sits under the camera or a rounded corner.
+
+## Lap 4 (after Jamis played v2 in the club app)
+
+- The pause card has an Exit button, and so does the cover. Tapping beside the card resumes.
+- The two white rails are thin, so the picture is wider.
+- No blue around the game: the page behind it is cream, the cover's edges are orange.
+- Club app: no X or Close over this game, because it has its own Exit. Games without one keep a small dark X.
+- Club app, all games: an update is offered above Play, never inside a game.

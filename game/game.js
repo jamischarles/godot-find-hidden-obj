@@ -98,7 +98,7 @@
 
   // ---------- Run state ----------
   const canvas = $('view'), pen = canvas.getContext('2d');
-  let level = null, picture = null, found = [], won = false;
+  let level = null, picture = null, found = [], won = false, paused = false;
   const camera = { x: 0, y: 0, zoom: 1 };  // picture point at the view's top left, screen px per picture px
   const view = { w: 0, h: 0, dpr: 1 };
   let intro = null, glide = null, fit = null, dirty = true, winTimer = 0;
@@ -125,8 +125,21 @@
     placeCamera(px - sx / z, py - sy / z, z);
   }
 
+  /** The strip goes on the phone camera's side. A phone that reports the same room on both sides is asked which way it is held. */
+  function placeRails() {
+    const style = getComputedStyle(document.documentElement);
+    const room = (side) => parseFloat(style.getPropertyValue(`--${side}`)) || 0;
+    const left = room('left'), right = room('right');
+    const turned = window.orientation === -90 || screen.orientation?.type === 'landscape-secondary';
+    const side = right > left || (right && right === left && turned) ? 'right' : 'left';
+    $('level').dataset.camera = side;
+    $('level').style.setProperty('--camera', `${side === 'left' ? left : right}px`);
+    $('level').style.setProperty('--far', `${side === 'left' ? right : left}px`);
+  }
+
   function resize() {
     if (!level) return;
+    placeRails();
     const cx = camera.x + view.w / camera.zoom / 2, cy = camera.y + view.h / camera.zoom / 2;
     const old = view.w ? camera.zoom / fillZoom() : 1;
     const box = canvas.getBoundingClientRect();
@@ -153,7 +166,7 @@
   }
   /** Out to the whole picture, or back in to fill the screen. */
   function toggleFit() {
-    if (won || !picture) return;
+    if (won || paused || !picture) return;
     endIntro();
     glide = null;
     const to = camera.zoom > minZoom() * 1.01 ? minZoom() : fillZoom();
@@ -310,7 +323,7 @@
     return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, spread: Math.hypot(a.x - b.x, a.y - b.y) } : { ...a, spread: 0 };
   }
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.button || won || !picture) return;
+    if (e.button || won || paused || !picture) return;
     canvas.setPointerCapture(e.pointerId);
     fingers.set(e.pointerId, at(e));
     glide = null; fit = null;
@@ -343,7 +356,7 @@
   canvas.addEventListener('pointercancel', lift);
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    if (won || !picture) return;
+    if (won || paused || !picture) return;
     endIntro();
     fit = null;
     const p = at(e);
@@ -460,8 +473,15 @@
   }
 
   // ---------- Screens ----------
+  function pause(on) {
+    paused = on;
+    $('pause').hidden = !on;
+    if (on) { glide = null; tapping = false; fingers.clear(); }
+  }
+
   async function openLevel(next, fresh = false) {
     clearTimeout(winTimer);
+    pause(false);
     level = next; picture = null; won = false;
     pops = []; rings = []; glide = null; intro = null; fit = null;
     fingers.clear();
@@ -473,7 +493,7 @@
     $('level').hidden = false;
     $('level').className = 'screen intro';
     $('complete').hidden = true;
-    canvas.setAttribute('aria-label', `${level.title}. Find the things shown on the right.`);
+    canvas.setAttribute('aria-label', `${level.title}. Find the things in the list.`);
     map.querySelector('img').src = level.thumb;
     map.style.aspectRatio = `${level.width} / ${level.height}`;
     fillItems();
@@ -492,6 +512,7 @@
 
   function goHome() {
     clearTimeout(winTimer);
+    pause(false);
     const from = level;
     level = null; picture = null;
     $('level').hidden = true;
@@ -528,7 +549,16 @@
   }
 
   $('play-button').addEventListener('click', () => showScene(LEVELS.find((l) => !saved.done.includes(l.id)) || LEVELS[0], 'smooth'));
+  $('pause-button').addEventListener('click', () => { if (!won) pause(true); });
+  $('resume-button').addEventListener('click', () => pause(false));
+  // pointerup, not click: the touch guard cancels touches outside buttons and lists, and then no click comes.
+  $('pause').addEventListener('pointerup', (e) => { if (e.target === $('pause')) pause(false); });
   $('home-button').addEventListener('click', goHome);
+  // The club gives the game a way out. On the web there is nothing to leave to, so no button.
+  for (const b of document.querySelectorAll('.leave')) {
+    b.hidden = !window.__twExit;
+    b.addEventListener('click', () => window.__twExit());
+  }
   $('next-button').addEventListener('click', () => {
     const next = LEVELS[LEVELS.indexOf(level) + 1];
     if (next) openLevel(next); else goHome();
@@ -537,12 +567,13 @@
     b.addEventListener('click', () => { saved.muted = !saved.muted; save(); showMute(); sound.apply(); });
   }
   addEventListener('resize', resize);
+  addEventListener('orientationchange', resize);
 
   // Read by the tests. Shows no interface.
   window.__game = {
     state: () => ({
       screen: level ? 'level' : 'home', level: level?.id, found: found.slice(), total: level?.objects.length,
-      ready: Boolean(picture) && !intro, camera: { ...camera }, view: { ...view },
+      ready: Boolean(picture) && !intro, paused, camera: { ...camera }, view: { ...view },
       minZoom: level && minZoom(), fillZoom: level && fillZoom(), maxZoom: level && maxZoom(), saved: structuredClone(saved), sound: sound.state,
     }),
     get score() { return found.length; },

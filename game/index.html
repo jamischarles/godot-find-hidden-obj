@@ -13,6 +13,7 @@
     <div class="frame"></div>
     <h1 class="ribbon">MatchY-Match</h1>
     <button class="orange" id="play-button">Play</button>
+    <button class="orange small leave" hidden>Exit</button>
   </section>
   <section class="scenes" id="scenes" aria-label="Scenes"></section>
   <p class="more">More coming soon</p>
@@ -20,10 +21,9 @@
 
 <main id="level" class="screen" hidden>
   <nav class="strip">
-    <button class="square" id="home-button" aria-label="Home"></button>
+    <button class="square" id="pause-button" aria-label="Pause"></button>
     <p class="count" id="count" role="status"></p>
     <button class="map" id="map" aria-label="Show the whole picture"><span><img alt=""><i></i></span></button>
-    <button class="square mute" aria-label="Sound" aria-pressed="true"></button>
   </nav>
   <canvas id="view" role="img"></canvas>
   <aside class="rail">
@@ -34,6 +34,17 @@
     <div class="paper">
       <h2 class="ribbon">Level complete</h2>
       <button class="orange" id="next-button">Next</button>
+    </div>
+  </div>
+  <div class="complete" id="pause" hidden>
+    <div class="paper">
+      <h2 class="ribbon">Paused</h2>
+      <div class="choices">
+        <button class="orange small" id="resume-button">Resume</button>
+        <button class="orange small" id="home-button">Scenes</button>
+        <button class="orange small leave" hidden>Exit</button>
+        <button class="square mute" aria-label="Sound" aria-pressed="true"></button>
+      </div>
     </div>
   </div>
 </main>

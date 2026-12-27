@@ -15,3 +15,5 @@
 | Lint, solve, smoke, screenshots, clip after lap 2 | scripts | 0 | - | a few min | Pass, 2 new kinds of check; the flick check failed once in 7 runs on a busy Mac |
 | Fix lap 3 (game and club player) | Opus 5.6 (this session) | not measured | not measured | not measured | Jamis's 5 layout points changed |
 | Lint, solve, smoke, club tests, iOS simulator after lap 3 | scripts | 0 | - | not measured | Pass; the simulator showed one clipped corner, fixed and seen fixed |
+| Fix lap 4 (game and club player) | Opus 5.6 (this session) | not measured | not measured | not measured | Jamis's 5 points changed |
+| Lint, solve, smoke, club tests, iOS simulator after lap 4 | scripts | 0 | - | not measured | Pass; the simulator showed pause button text too tight, fixed and seen fixed |

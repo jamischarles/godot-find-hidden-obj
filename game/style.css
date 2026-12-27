@@ -4,12 +4,9 @@
 /* --u is one unit of the original's 2000-wide stage. Controls have a floor so fingers can hit them on a phone. */
 :root {
   --u: calc(100vw / 2000);
-  --strip: max(56px, calc(111 * var(--u)));
   --left: env(safe-area-inset-left, 0px);
   --right: env(safe-area-inset-right, 0px);
   --bottom: env(safe-area-inset-bottom, 0px);
-  --edge: max(14px, var(--right));  /* right of the list: its scrollbar, and the phone's rounded corners */
-  --rail: calc(max(82px, 244 * var(--u)) + var(--edge));
   --orange: #f0601a;
   --ink: #7a2e00;
   --paper: #fff8f0;
@@ -25,7 +22,7 @@ body { font-family: Playpen, sans-serif; color: var(--ink); }
 [hidden] { display: none !important; }
 img { display: block; pointer-events: none; }
 button { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-button:focus-visible { outline: 4px solid #2a6f97; outline-offset: 2px; }
+button:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
 .screen { position: absolute; inset: 0; }
 .scroll { overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .scroll::-webkit-scrollbar { display: none; }
@@ -45,17 +42,23 @@ button:focus-visible { outline: 4px solid #2a6f97; outline-offset: 2px; }
   font: 400 max(26px, calc(80 * var(--u)))/1 Kaph, sans-serif; color: #fff;
   transition: transform .12s;
 }
+.orange.small { height: max(56px, calc(130 * var(--u))); min-height: 0; font-size: max(20px, calc(48 * var(--u))); }
 .orange:active, .square:active { transform: translateY(3px) scale(.96); }
 
 /* Home */
-.cover { position: relative; height: 100%; min-height: 260px; overflow: hidden; background: url(ui/backdrop.webp) center / cover; }
-.cover::before { content: ""; position: absolute; inset: 0; background: rgba(55, 166, 239, .5); }
+.cover { position: relative; height: 100%; min-height: 260px; overflow: hidden; background: #ffbf80; }
+/* Kept inside the frame, or it shows as blue specks around the frame's rough edge. */
+.cover::before {
+  content: ""; position: absolute; inset: 14px 20px;
+  background: linear-gradient(rgba(55, 166, 239, .5), rgba(55, 166, 239, .5)), url(ui/backdrop.webp) center / cover;
+}
 .frame {
   position: absolute; inset: 0; image-rendering: pixelated;
   border-style: solid; border-width: 26px 40px; border-image: url(ui/frame.webp) 13 20 / 26px 40px stretch;
 }
 .cover .ribbon { position: absolute; left: 50%; top: 14.5%; min-width: calc(1113 * var(--u)); transform: translateX(-50%); }
-.cover .orange { position: absolute; left: 50%; top: 59%; margin-left: calc(max(60px, 219 * var(--u)) * -.984); }
+.cover .leave { position: absolute; left: max(56px, var(--left)); bottom: 42px; }
+#play-button { position: absolute; left: 50%; top: 59%; margin-left: calc(max(60px, 219 * var(--u)) * -.984); }
 .scenes { display: grid; gap: 24px; padding: 40px max(5vw, var(--right)) 24px max(5vw, var(--left)); }
 .scene {
   position: relative; height: max(130px, calc(300 * var(--u))); scroll-margin-top: 28px; overflow: hidden; border-radius: 14px;
@@ -74,39 +77,52 @@ button:focus-visible { outline: 4px solid #2a6f97; outline-offset: 2px; }
 .more { padding: 8px 0 44px; text-align: center; font-size: 22px; font-weight: 700; }
 
 /* Level */
-#level { display: flex; }
-.strip {
-  position: relative; flex: 0 0 calc(var(--strip) + var(--left)); overflow: hidden;
-  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  padding: 14px 0 max(14px, var(--bottom)) var(--left);
-  /* Paper that runs off the screen on three sides, so the phone's edges and corners never cut an outline. */
-  border-right: 3px solid var(--ink); box-shadow: inset -4px 0 #ffd9a8;
+/* Two thin rails. The strip of buttons sits in the phone camera's own column, the list on the other side.
+   game.js says which side the camera is on, and sets --camera and --far: the room each side has to leave. */
+#level {
+  --strip: max(52px, calc(100 * var(--u)), var(--camera, 0px));
+  --edge: clamp(12px, var(--far, 0px), 20px);  /* outside the list: its scrollbar, and the phone's rounded corners */
+  --rail: calc(max(72px, 165 * var(--u)) + var(--edge));
+  display: flex;
 }
-.square { width: max(44px, calc(var(--strip) * .72)); aspect-ratio: 256 / 262; background: url(ui/home.webp) center / 100% 100%; }
-.count { text-align: center; font-size: max(13px, calc(26 * var(--u))); line-height: 1.1; font-weight: 700; }
+#level[data-camera="right"] { flex-direction: row-reverse; }
+.strip {
+  position: relative; flex: 0 0 var(--strip); overflow: hidden;
+  /* Pause and the count at the top, the map at the bottom, nothing between: the camera is there. */
+  display: flex; flex-direction: column; align-items: center;
+  padding: 18px 0 max(20px, var(--bottom));
+  /* Paper that runs off the screen on three sides, so the phone's edges and corners never cut an outline. */
+  border: 0 solid var(--ink); border-right-width: 3px; box-shadow: inset -4px 0 #ffd9a8;
+}
+[data-camera="right"] .strip { border-width: 0 0 0 3px; box-shadow: inset 4px 0 #ffd9a8; }
+.square {
+  position: relative; flex: none; width: max(44px, calc(88 * var(--u))); aspect-ratio: 1;
+  background: #ffad00; border-radius: 22%; box-shadow: inset 0 -4px #cc7400;
+}
+#pause-button::before { content: ""; position: absolute; inset: 25% 30% 31%; border: solid #fff; border-width: 0 6px; }
+.count { margin-top: 5px; text-align: center; font-size: max(13px, calc(26 * var(--u))); line-height: 1.1; font-weight: 700; }
 .count b { display: block; font-size: max(26px, calc(54 * var(--u))); line-height: 1; color: var(--orange); }
-.map { position: relative; width: calc(var(--strip) * .78); }
+.map { position: relative; flex: none; margin-top: auto; width: calc(var(--strip) * .78); }
 .map::before { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }  /* room for a finger */
 .map span { position: absolute; inset: 0; overflow: hidden; border-radius: 4px; }
 .map img { width: 100%; height: 100%; }
 /* The part on screen is bright, the rest is veiled. */
 .map i { position: absolute; border: 2.5px solid var(--orange); border-radius: 4px; box-shadow: 0 0 0 200px rgba(255, 248, 240, .6); }
-.mute { position: relative; background: #ffad00; border-radius: 22%; box-shadow: inset 0 -4px #cc7400; }
 .mute::before, .mute::after { content: ""; position: absolute; }
 .mute::before {
   left: 20%; top: 26%; width: 30%; height: 44%; background: #fff;
   clip-path: polygon(0 30%, 40% 30%, 100% 0, 100% 100%, 40% 70%, 0 70%);
 }
 .mute::after {
-  left: 40%; top: 27%; width: 36%; height: 42%; border: 3px solid transparent; border-right-color: #fff; border-radius: 50%;
+  left: 30%; top: 28%; width: 40%; height: 40%; border: 4px solid transparent; border-right-color: #fff; border-radius: 50%;
 }
 .mute[aria-pressed="false"]::after {
   left: 22%; top: 45%; width: 56%; height: 0; border: 0; border-top: 4px solid #fff; border-radius: 2px;
   transform: rotate(45deg); box-shadow: 0 -2px #ffad00;
 }
 #view { flex: 1 1 0; min-width: 0; width: 0; height: 100%; touch-action: none; transition: opacity .5s; }
-.rail { position: relative; flex: 0 0 var(--rail); background: #fff; transition: opacity .6s; }
-.rail ul { height: calc(100% - var(--bottom)); padding: 10px var(--edge) 10px 8px; list-style: none; scroll-snap-type: y proximity; scroll-padding-top: 10px; }
+.rail { position: relative; flex: 0 0 var(--rail); background: #fff; transition: opacity .6s; isolation: isolate; }  /* a sliding item stays under the pause card */
+.rail ul { height: calc(100% - var(--bottom)); padding: 10px var(--edge) 10px 6px; list-style: none; scroll-snap-type: y proximity; scroll-padding-top: 10px; }
 .rail li { position: relative; height: var(--item, 76px); margin-bottom: 12px; scroll-snap-align: start; }
 .rail li:last-child { margin-bottom: 0; }
 .rail li img { width: 100%; height: 100%; object-fit: contain; }
@@ -117,6 +133,8 @@ button:focus-visible { outline: 4px solid #2a6f97; outline-offset: 2px; }
 .rail li.found::after { opacity: 1; transform: none; }
 .rail li.away img { opacity: .25; }
 .thumb { position: absolute; right: calc(var(--edge) / 2 - 3px); top: 0; width: 6px; border-radius: 3px; background: var(--orange); }
+[data-camera="right"] .rail ul { padding: 10px 6px 10px var(--edge); }
+[data-camera="right"] .thumb { right: auto; left: calc(var(--edge) / 2 - 3px); }
 
 #level.intro .rail { opacity: 0; }
 #level.won #view { opacity: .3; }
@@ -129,3 +147,8 @@ button:focus-visible { outline: 4px solid #2a6f97; outline-offset: 2px; }
   border-image: url(ui/strip.webp) 11 6 11 11 fill / 33px 18px 33px 33px stretch; image-rendering: pixelated;
 }
 .paper .ribbon { --h: max(68px, calc(150 * var(--u))); }
+#pause { background: rgba(122, 46, 0, .45); animation: none; }
+#pause .paper { animation: appear .25s ease-out; }
+.choices { display: flex; align-items: center; gap: max(10px, calc(24 * var(--u))); }
+#pause .orange { font-size: max(17px, calc(41 * var(--u))); }  /* "Resume" clear of the button's ends */
+.choices .mute { width: max(50px, calc(116 * var(--u))); }
