@@ -59,7 +59,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
 .cover .ribbon { position: absolute; left: 50%; top: 14.5%; min-width: calc(1113 * var(--u)); transform: translateX(-50%); }
 .cover .leave { position: absolute; left: max(56px, var(--left)); bottom: 42px; }
 #play-button { position: absolute; left: 50%; top: 59%; margin-left: calc(max(60px, 219 * var(--u)) * -.984); }
-.scenes { display: grid; gap: 24px; padding: 40px max(5vw, var(--right)) 24px max(5vw, var(--left)); }
+.scenes { display: grid; gap: 24px; padding: 40px max(5vw, var(--right)) 40px max(5vw, var(--left)); }
 .scene {
   position: relative; height: max(130px, calc(300 * var(--u))); scroll-margin-top: 28px; overflow: hidden; border-radius: 14px;
   border: 5px solid #ffb765; background: #ffe0bd; transition: transform .12s;
@@ -74,7 +74,6 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
   content: ""; position: absolute; right: 14px; top: 12px; width: 62px; height: 52px;
   background: url(ui/tick.webp) center / contain no-repeat; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 2px #fff);
 }
-.more { padding: 8px 0 44px; text-align: center; font-size: 22px; font-weight: 700; }
 
 /* Level */
 /* Two thin rails. The strip of buttons sits in the phone camera's own column, the list on the other side.

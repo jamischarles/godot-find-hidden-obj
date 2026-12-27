@@ -35,3 +35,7 @@
 
 - Titles on the ribbons (cover, Paused, Level complete) are smaller and sit inside the ribbon's front panel.
 - The Paused and Level complete cards are a little taller, and the Next button smaller, so buttons no longer touch the card's lower line.
+
+## Lap 6 (after Jamis played v4)
+
+- "More coming soon" is gone from the end of the scene list. The list ends on the last scene.
