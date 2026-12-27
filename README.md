@@ -14,11 +14,12 @@ Open http://localhost:8000, landscape. `?level=03` opens scene 3 for testing and
 
 - All ten scenes are open from the start.
 - Tap a thing in the picture to find it. It greys out, and its picture in the list on the right gets a tick.
-- The strip on the left counts what you found ("4 of 12"). A half-done scene shows the same count in the scene list.
+- The strip on the left counts what you found ("4 of 12").
 - Tapping a picture in the list only wiggles it, with a soft sound. It gives no hint.
 - Pinch or scroll to zoom, drag to look around.
 - Finding everything shows "Level complete" with a Next button. No timer, no wrong-tap penalty, no way to lose.
-- What you found, and the mute setting, are remembered on the device.
+- Leaving a scene (Scenes, Exit, or closing the game) starts it again from nothing found. Pausing keeps your place.
+- Finished scenes and the mute setting are remembered on the device.
 
 ## Where things are
 

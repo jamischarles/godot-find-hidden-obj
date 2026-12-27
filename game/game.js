@@ -26,9 +26,13 @@
   // ---------- Saved progress ----------
   // ?level=03 opens one scene for testing and saves nothing.
   const testLevel = new URLSearchParams(location.search).get('level');
-  const saved = { done: [], found: {}, muted: false };
+  // Only finished scenes and the mute setting. A scene you leave starts again.
+  const saved = { done: [], muted: false };
   if (!testLevel) {
-    try { Object.assign(saved, JSON.parse(localStorage.getItem(SAVE_KEY))); } catch { /* start fresh */ }
+    try {
+      const { done = [], muted = false } = JSON.parse(localStorage.getItem(SAVE_KEY));  // older saves also hold half-done scenes
+      Object.assign(saved, { done, muted });
+    } catch { /* start fresh */ }
   }
   function save() {
     if (testLevel) return;
@@ -223,11 +227,7 @@
     found.push(thing.id);
     pops.push({ thing, start: performance.now() });
     won = found.length === level.objects.length;
-    if (won) {
-      if (!saved.done.includes(level.id)) saved.done.push(level.id);
-      delete saved.found[level.id];
-    } else saved.found[level.id] = found.slice();
-    save();
+    if (won && !saved.done.includes(level.id)) { saved.done.push(level.id); save(); }
     sound.found(found.length);
     tickItem(thing.id);
     showCount().animate([{ scale: 1 }, { scale: 1.5 }, { scale: 1 }], { duration: 350, easing: 'ease-out' });
@@ -479,16 +479,12 @@
     if (on) { glide = null; tapping = false; fingers.clear(); }
   }
 
-  async function openLevel(next, fresh = false) {
+  async function openLevel(next) {
     clearTimeout(winTimer);
     pause(false);
-    level = next; picture = null; won = false;
+    level = next; picture = null; won = false; found = [];
     pops = []; rings = []; glide = null; intro = null; fit = null;
     fingers.clear();
-    // A scene left half done carries on; a finished one starts again.
-    const kept = fresh ? [] : saved.found[level.id] || [];
-    found = kept.filter((id) => level.objects.some((o) => o.id === id));
-    if (fresh) delete saved.found[level.id];
     $('home').hidden = true;
     $('level').hidden = false;
     $('level').className = 'screen intro';
@@ -541,11 +537,7 @@
         return button;
       }));
     }
-    LEVELS.forEach((l, i) => {
-      const started = saved.found[l.id]?.length;
-      list.children[i].classList.toggle('done', saved.done.includes(l.id));
-      list.children[i].querySelector('span').textContent = started ? `${l.title} · ${started} of ${l.objects.length}` : l.title;
-    });
+    LEVELS.forEach((l, i) => list.children[i].classList.toggle('done', saved.done.includes(l.id)));
   }
 
   $('play-button').addEventListener('click', () => showScene(LEVELS.find((l) => !saved.done.includes(l.id)) || LEVELS[0], 'smooth'));
@@ -578,7 +570,7 @@
     }),
     get score() { return found.length; },
     get over() { return won; },
-    restart: () => level && openLevel(level, true),
+    restart: () => level && openLevel(level),
     look: (x, y, zoom) => { endIntro(); glide = null; fit = null; placeCamera(x - view.w / zoom / 2, y - view.h / zoom / 2, zoom); },
     CONFIG,
   };

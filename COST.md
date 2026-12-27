@@ -21,3 +21,5 @@
 | Lint, solve, smoke, screenshots, iOS simulator after lap 5 | scripts | 0 | - | not measured | Pass |
 | Fix lap 6 (end of the scene list) | Opus 5.6 (this session) | not measured | not measured | not measured | Jamis's 1 point changed |
 | Lint, solve, smoke, before and after shots for lap 6 | scripts | 0 | - | not measured | Pass |
+| Fix lap 7 (a scene left starts again) | Opus 5.6 (this session) | not measured | not measured | not measured | Jamis's 1 point changed |
+| Lint, solve, smoke, before and after shots for lap 7 | scripts | 0 | - | not measured | Pass |

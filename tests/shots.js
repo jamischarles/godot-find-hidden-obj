@@ -21,7 +21,7 @@ const { open, tapObject, OUT, LEVELS, IPHONE } = require('./lib.js');
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${OUT}/whole-${level.id}.png` });
   }
-  // A scene left half done, as the scene list shows it.
+  // A scene left half done: the scene list, then the same scene opened again.
   await page.goto(url);
   await page.$eval('.scene', (el) => el.click());
   await page.waitForFunction(() => window.__game.state().ready);
@@ -32,7 +32,11 @@ const { open, tapObject, OUT, LEVELS, IPHONE } = require('./lib.js');
   await page.locator('#home-button').tap();
   await page.locator('#play-button').tap();
   await page.waitForTimeout(1200);
-  await page.screenshot({ path: `${OUT}/half-done.png` });
+  await page.screenshot({ path: `${OUT}/left.png` });
+  await page.locator('.scene').first().tap();
+  await page.waitForFunction(() => window.__game.state().ready);
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${OUT}/again.png` });
   await page.goto(`${url}?level=1`);
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${OUT}/intro.png` });

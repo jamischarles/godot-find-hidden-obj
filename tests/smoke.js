@@ -132,20 +132,32 @@ async function progress() {
   await wait(page, 100);
   const after = await state(page);
   check(!after.paused && after.found.length === 2, 'a tap beside the pause card carries on and finds nothing', JSON.stringify(after.found));
+  const count = () => page.$eval('#count', (el) => el.innerText.replace(/\s+/g, ' '));
+  const ticks = () => page.$$eval('#items li.found', (all) => all.length);
+  check(await count() === '2 of 12' && await ticks() === 2, 'the count and the list show what is found');
   await page.reload();
   let s = await state(page);
-  check(s.screen === 'home' && s.saved.muted && s.saved.found['01'].length === 2, 'progress and mute survive a reload');
+  check(s.screen === 'home' && s.saved.muted, 'mute survives a reload');
   await page.$eval('.scene', (el) => el.click());
   await ready(page);
-  check((await state(page)).found.length === 2, 'a half-done scene carries on');
-  check((await page.$eval('#count', (el) => el.innerText)).replace(/\s+/g, ' ') === '2 of 12', 'the count says how many are found');
-  check(await page.$eval('.scene span', (el) => el.textContent) === 'Museum · 2 of 12', 'a half-done scene says so in the scene list');
+  check((await state(page)).found.length === 0 && await count() === '0 of 12' && await ticks() === 0, 'a scene left by closing the game starts again');
+  await tapObject(page, one);
+  check((await state(page)).found.length === 1, 'the same thing can be found again');
   check(await page.$eval('#level .mute', (b) => b.getAttribute('aria-pressed')) === 'false', 'the sound button shows muted');
   await page.touchscreen.tap(...await middle(page, '#pause-button'));
   await wait(page, 100);
   await page.touchscreen.tap(...await middle(page, '#home-button'));
   await wait(page, 200);
   check((await state(page)).screen === 'home' && !(await state(page)).paused, 'Scenes on the pause card goes home');
+  check(await page.$eval('.scene span', (el) => el.textContent) === 'Museum', 'the scene list shows only the title');
+  await page.$eval('.scene', (el) => el.click());
+  await ready(page);
+  check((await state(page)).found.length === 0 && await count() === '0 of 12' && await ticks() === 0, 'a scene left through Scenes starts again');
+  // A save from an older version, with a half-done scene in it.
+  await page.evaluate(() => localStorage.setItem('matchy-match:v1', JSON.stringify({ done: ['03'], found: { '01': ['x', 'y'] }, muted: true })));
+  await page.reload();
+  s = await state(page);
+  check(s.saved.done.join() === '03' && s.saved.muted && !s.saved.found, 'an older save keeps its ticks and mute');
 
   // The original's Next button broke after scene 9.
   await page.evaluate(() => document.querySelectorAll('.scene')[8].click());
@@ -160,9 +172,9 @@ async function progress() {
     await wait(page, 300);
   }
   s = await state(page);
-  check(s.screen === 'home' && s.saved.done.join() === '09,10', 'after the last scene the game goes home');
+  check(s.screen === 'home' && s.saved.done.join() === '03,09,10', 'after the last scene the game goes home');
   await page.reload();
-  check(await page.$$eval('.scene.done', (all) => all.length) === 2, 'finished scenes keep their tick after a reload');
+  check(await page.$$eval('.scene.done', (all) => all.length) === 3, 'finished scenes keep their tick after a reload');
   await page.evaluate(() => document.querySelectorAll('.scene')[9].click());
   await ready(page);
   check((await state(page)).found.length === 0, 'a finished scene can be played again');

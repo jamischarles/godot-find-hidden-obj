@@ -18,7 +18,7 @@ Purchases, ads, links, timers, hint nagging, text a small child must read, netwo
 ## Data
 1. **Level data** (`levels.js`, written by `tools/convert.py`, never by hand): `{ id, title, image, thumb, width, height, objects: [{ id, name, picture, shape: [[x, y], ...] }] }`. Shapes are in picture pixels from the top left. It knows nothing about Godot or the DOM.
 2. **Run state** (memory): level, found ids in order, camera `{ x, y, zoom }`.
-3. **Saved** (`localStorage["matchy-match:v1"]`): `{ done: [levelId], found: { levelId: [objectId] }, muted }`.
+3. **Saved** (`localStorage["matchy-match:v1"]`): `{ done: [levelId], muted }`. Finds in an unfinished scene are not saved (Jamis, lap 7).
 
 ## Knobs (`CONFIG` in `game.js`)
 `tapRadius` (picture px), `minTapRadius` (screen px), `dragSlop`, `maxZoom`, intro and found timings, sound volume.

@@ -39,3 +39,8 @@
 ## Lap 6 (after Jamis played v4)
 
 - "More coming soon" is gone from the end of the scene list. The list ends on the last scene.
+
+## Lap 7 (after Jamis played v5)
+
+- Leaving a scene starts it again from nothing found, whether you leave with Scenes, Exit or by closing the game. Pausing and resuming keeps your place.
+- The scene list shows only titles and ticks, no "2 of 12". Finished scenes and the mute setting are still remembered.
